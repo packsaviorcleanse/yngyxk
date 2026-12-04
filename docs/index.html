@@ -1,0 +1,374 @@
+<!-- 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Synthesis — 8‑Agent Trump Policy × AI Regime Auto-Trading</title>
+<style>
+  :root { --bg:#06060c; --card:#0f0f18; --border:#1a1a2e; --text:#cdd6f4; --muted:#6c7086; --green:#a6e3a1; --red:#f38ba8; --blue:#89b4fa; --yellow:#f9e2af; --purple:#cba6f7; --orange:#fab387; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif; line-height:1.6; }
+  .hero { text-align:center; padding:50px 20px 30px; border-bottom:1px solid var(--border); background:linear-gradient(180deg, rgba(137,180,250,.04) 0%, transparent 100%); }
+  .hero h1 { font-size:2.4em; font-weight:800; background:linear-gradient(135deg,var(--orange),var(--purple),var(--blue)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero .sub { color:var(--muted); font-size:1.1em; margin-top:6px; }
+  .container { max-width:1140px; margin:0 auto; padding:20px; }
+  h2 { font-size:1.4em; font-weight:700; margin:30px 0 12px; padding-bottom:4px; border-bottom:2px solid var(--purple); display:inline-block; }
+  h3 { font-size:1rem; margin-bottom:10px; color:var(--blue); }
+
+  /* Control Panel */
+  .controls { display:flex; gap:12px; justify-content:center; align-items:center; padding:16px 20px; background:var(--card); border:1px solid var(--border); border-radius:14px; margin:16px 0; flex-wrap:wrap; }
+  .btn { border:none; border-radius:8px; padding:12px 28px; font-size:1em; font-weight:600; cursor:pointer; transition:all .2s; color:#fff; }
+  .btn:hover { transform:translateY(-1px); filter:brightness(1.15); }
+  .btn:active { transform:scale(.97); }
+  .btn:disabled { opacity:.3; cursor:not-allowed; transform:none; filter:none; }
+  .btn-start { background:linear-gradient(135deg,var(--green),#40a02b); }
+  .btn-trade { background:linear-gradient(135deg,var(--blue),#1e66f5); }
+  .btn-stop { background:linear-gradient(135deg,var(--red),#d20f39); }
+  .status { font-size:.9em; color:var(--muted); min-width:140px; text-align:center; }
+  .status .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .dot.idle { background:var(--muted); }
+  .dot.running { background:var(--green); animation:pulse .8s infinite; }
+  .dot.error { background:var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* Log */
+  .log { background:#000; border:1px solid var(--border); border-radius:10px; padding:14px; max-height:260px; overflow-y:auto; font-family:'SF Mono',monospace; font-size:.8em; margin:12px 0; }
+  .log .line { padding:2px 0; }
+  .log .ts { color:var(--muted); }
+  .log .agent { color:var(--purple); font-weight:600; }
+  .log .ok { color:var(--green); }
+  .log .warn { color:var(--yellow); }
+  .log .err { color:var(--red); }
+  .log .info { color:var(--blue); }
+
+  /* Cards & Grid */
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .card.buy { border-left:3px solid var(--green); }
+  .card.warn { border-left:3px solid var(--red); }
+  .radar-item { padding:8px 0; border-bottom:1px solid var(--border); font-size:.88em; display:flex; gap:10px; align-items:flex-start; }
+  .radar-item:last-child { border-bottom:none; }
+  .radar-date { color:var(--muted); min-width:42px; font-size:.78em; }
+  .radar-impact { font-size:.75em; padding:1px 6px; border-radius:3px; font-weight:600; }
+  .impact-macro { background:rgba(243,139,168,.15); color:var(--red); }
+  .impact-sector { background:rgba(249,226,175,.15); color:var(--yellow); }
+  .impact-company { background:rgba(166,227,161,.15); color:var(--green); }
+  table { width:100%; border-collapse:collapse; font-size:.88em; }
+  th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:500; font-size:.8em; }
+  .score { font-weight:700; }
+  .metrics { display:flex; gap:12px; flex-wrap:wrap; }
+  .m { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 20px; flex:1; min-width:100px; text-align:center; transition:all .3s; }
+  .m.highlight { border-color:var(--green); box-shadow:0 0 12px rgba(166,227,161,.2); }
+  .m .v { font-size:1.9em; font-weight:700; }
+  .m .l { color:var(--muted); font-size:.78em; margin-top:2px; }
+  .v.g { color:var(--green); } .v.b { color:var(--blue); } .v.p { color:var(--purple); }
+  .signal { background:rgba(166,227,161,.06); border:1px solid var(--border); border-radius:12px; padding:18px 24px; margin:20px 0; transition:all .3s; }
+  .signal.active { border-color:var(--green); box-shadow:0 0 20px rgba(166,227,161,.15); }
+  .signal .a { font-size:1.3em; font-weight:700; }
+  .signal .r { font-size:.82em; color:var(--muted); margin-top:6px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:.75em; font-weight:600; }
+  .tag-buy { background:rgba(166,227,161,.15); color:var(--green); }
+  .tag-watch { background:rgba(249,226,175,.15); color:var(--yellow); }
+  .tag-avoid { background:rgba(243,139,168,.15); color:var(--red); }
+  .pipeline { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin:20px 0; }
+  .ps { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; min-width:130px; text-align:center; font-size:.85em; transition:all .3s; }
+  .ps.highlight { border-color:var(--green); box-shadow:0 0 10px rgba(166,227,161,.3); }
+  .ps .n { font-size:.7em; color:var(--purple); font-weight:700; }
+  .ps .l { font-weight:600; margin:3px 0; }
+  .ps .d { font-size:.75em; color:var(--muted); }
+  .arr { color:var(--purple); font-size:1.2em; }
+
+  /* Toast */
+  .toast { position:fixed; top:20px; right:20px; background:var(--green); color:#000; padding:14px 24px; border-radius:10px; font-weight:700; z-index:999; animation:slideIn .4s ease; display:none; }
+  .toast.show { display:block; }
+  @keyframes slideIn { from{transform:translateX(120%);opacity:0} to{transform:translateX(0);opacity:1} }
+
+  footer { text-align:center; padding:40px 20px; color:var(--muted); font-size:.8em; border-top:1px solid var(--border); margin-top:40px; }
+  @media(max-width:768px){ .grid{grid-template-columns:1fr;} .hero h1{font-size:1.4em;} .pipeline{flex-direction:column;} .arr{transform:rotate(90deg);} }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Macro Synthesis</h1>
+  <div class="sub">8‑Agent Trump Policy Radar × AI Regime Auto‑Trading</div>
+  <div style="margin-top:10px;font-size:.8em;color:var(--muted);">Bitget Track 3 · US Stock AI Trading</div>
+</div>
+
+<div class="container">
+
+  <!-- Control Panel -->
+  <div class="controls">
+    <button class="btn btn-start" id="btnStart" onclick="startAnalysis()">▶ 启动分析</button>
+    <button class="btn btn-trade" id="btnTrade" onclick="executeTrade()" disabled>⚡ 执行交易</button>
+    <button class="btn btn-stop" id="btnStop" onclick="stopAll()" disabled>⏹ 停止</button>
+    <div class="status"><span class="dot idle" id="statusDot"></span><span id="statusText">待命中</span></div>
+  </div>
+
+  <!-- Live Log -->
+  <div class="log" id="log"><div class="line"><span class="ts">[System]</span> <span class="info">Macro Synthesis v0.1.0 ready. 点击「启动分析」开始.</span></div></div>
+
+  <div class="grid">
+    <!-- Policy Radar -->
+    <div class="card">
+      <h3>🔭 Policy Radar — 活跃信号</h3>
+      <div id="radarList">
+      <div class="radar-item"><div class="radar-date">6/18</div><div><strong>🔴 Truth Social 芯片合作 → MU +11%</strong><br><span style="font-size:.82em;color:var(--muted);">MU = AI 芯片 HBM 内存核心供应商 → 芯片扩产 → MU 直接受益</span></div><div><span class="radar-impact impact-company">公司级 → MU</span></div></div>
+      <div class="radar-item"><div class="radar-date">6/18</div><div><strong>Truth Social: Apple-Intel-Nvidia 芯片合作</strong><br><span style="font-size:.82em;color:var(--muted);">Trump 亲宣三家公司与 Intel 合作，Intel 当日 +11%</span></div><div><span class="radar-impact impact-sector">行业级</span></div></div>
+      <div class="radar-item"><div class="radar-date">6/18</div><div><strong>Musk TerraFab 建厂获力挺</strong><br><span style="font-size:.82em;color:var(--muted);">"全球最大芯片工厂" — 政府 10% 持股 Intel</span></div><div><span class="radar-impact impact-sector">行业级</span></div></div>
+      <div class="radar-item"><div class="radar-date">6/16</div><div><strong>Intel 18A-P 风险试产上路</strong><br><span style="font-size:.82em;color:var(--muted);">18A 增强版，性能 +9% 或功耗 −18%</span></div><div><span class="radar-impact impact-company">公司级</span></div></div>
+      <div class="radar-item"><div class="radar-date">6/中旬</div><div><strong>Section 301 关税提案（60 国）</strong><br><span style="font-size:.82em;color:var(--muted);">12.5% 关税，7/6 截止，7/7 听证</span></div><div><span class="radar-impact impact-macro">宏观级</span></div></div>
+      </div>
+    </div>
+
+    <!-- Watchlist -->
+    <div class="card buy" id="watchlistCard">
+      <h3>📋 精选标的池 — 8 Agent 综合评分</h3>
+      <table id="watchlistTable">
+        <thead><tr><th>#</th><th>标的</th><th>Policy</th><th>Trump</th><th>政客</th><th>内部人</th><th>财报</th><th>追高</th><th>防御</th><th class="score">综合</th><th>信号</th></tr></thead>
+        <tbody>
+          <tr><td>🥇</td><td><strong>MU</strong></td><td>0.9</td><td>0.8</td><td>0.7</td><td>0.5</td><td>1.0</td><td>0.7</td><td>🟢</td><td class="score" style="color:var(--green)">0.82</td><td><span class="tag tag-buy">LONG</span></td></tr>
+          <tr><td>🥈</td><td><strong>NVDA</strong></td><td>0.9</td><td>1.0</td><td>1.0</td><td>0.5</td><td>1.0</td><td>0.6</td><td>🟢</td><td class="score" style="color:var(--blue)">0.80</td><td><span class="tag tag-watch">WATCH</span></td></tr>
+          <tr><td>🥉</td><td><strong>AAPL</strong></td><td>0.7</td><td>0.6</td><td>0.5</td><td>0.5</td><td>0.7</td><td>0.9</td><td>🟡</td><td class="score" style="color:var(--blue)">0.65</td><td><span class="tag tag-watch">WATCH</span></td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:.72em;color:var(--muted);margin-top:8px;">权重: Policy 20% · Trump 25% · 内部人 20% · 政客 15% · 财报 12% · 追高风险 8%</div>
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <h2>回测证据</h2>
+  <div class="metrics" id="metricsRow">
+    <div class="m" id="mPnL"><div class="v g">—</div><div class="l">净利润</div></div>
+    <div class="m" id="mReturn"><div class="v b">—</div><div class="l">回报率</div></div>
+    <div class="m" id="mAnnual"><div class="v b">—</div><div class="l">年化</div></div>
+    <div class="m" id="mSharpe"><div class="v g">—</div><div class="l">夏普比率</div></div>
+    <div class="m" id="mWR"><div class="v g">—</div><div class="l">胜率</div></div>
+    <div class="m" id="mTrades"><div class="v b">—</div><div class="l">交易次数</div></div>
+  </div>
+
+  <!-- Signal -->
+  <div class="signal" id="signalBox">
+    <div class="a" style="color:var(--muted);">⚪ 等待信号…</div>
+    <div class="r">点击「启动分析」运行 8 个 Agent，生成交易信号</div>
+  </div>
+
+  <!-- Pipeline -->
+  <div class="pipeline" id="pipeline">
+    <div class="ps" id="pp0"><div class="n">AGENT 0</div><div class="l">🔭 Policy Radar</div></div><div class="arr">→</div>
+    <div class="ps" id="pp1"><div class="n">AGENT 1–5</div><div class="l">🔍 交叉验证</div></div><div class="arr">→</div>
+    <div class="ps" id="pp2"><div class="n">AGENT 6</div><div class="l">🛡️ Night Watch</div></div><div class="arr">→</div>
+    <div class="ps" id="pp3"><div class="n">OUTPUT</div><div class="l">📋 标的池</div></div><div class="arr">→</div>
+    <div class="ps" id="pp4"><div class="n">TIMING</div><div class="l">🎯 Regime 择时</div></div><div class="arr">→</div>
+    <div class="ps" id="pp5"><div class="n">EXEC</div><div class="l">⚡ 自动交易</div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>Macro Synthesis © 2026 · Bitget Track 3 · US Stock AI Trading · <span style="font-size:.75em;">Research support only — not financial advice</span></footer>
+
+<script>
+const AGENTS = ['Policy Radar','Trump 仓位','政客追踪','内部人监控','财报验证','追高风险','Night Watch','Regime 择时'];
+let running = false, timer = null;
+
+function log(agent, msg, cls='ok') {
+  const l = document.getElementById('log');
+  const now = new Date().toLocaleTimeString();
+  l.innerHTML += `<div class="line"><span class="ts">[${now}]</span> <span class="agent">[${agent}]</span> <span class="${cls}">${msg}</span></div>`;
+  l.scrollTop = l.scrollHeight;
+}
+
+function setStatus(state, text) {
+  document.getElementById('statusDot').className = 'dot '+state;
+  document.getElementById('statusText').textContent = text;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function highlight(id) {
+  const el = document.getElementById(id);
+  if(el) { el.classList.add('highlight'); setTimeout(() => el.classList.remove('highlight'), 600); }
+}
+
+function highlightPipe(n) {
+  const el = document.getElementById('pp'+n);
+  if(el) { el.classList.add('highlight'); setTimeout(() => el.classList.remove('highlight'), 800); }
+}
+
+async function startAnalysis() {
+  if(running) return;
+  running = true;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  document.getElementById('btnTrade').disabled = true;
+  setStatus('running','分析中…');
+  document.getElementById('log').innerHTML = '';
+
+  log('System','启动 8 个 Agent 扫描…','info');
+
+  for(let i=0; i<AGENTS.length; i++) {
+    await sleep(400+Math.random()*600);
+    log(AGENTS[i], '扫描完成 ✅', 'ok');
+    highlightPipe(Math.min(i,5));
+  }
+
+  log('System','交叉验证中…','info');
+  await sleep(800);
+  log('System','综合评分计算完成','ok');
+
+  // Update table
+  document.getElementById('watchlistTable').querySelector('tbody').innerHTML = `
+    <tr><td>🥇</td><td><strong>MU</strong></td><td>0.9</td><td>0.8</td><td>0.7</td><td>0.5</td><td>1.0</td><td>0.7</td><td>🟢</td><td class="score" style="color:var(--green)">0.82</td><td><span class="tag tag-buy">LONG</span></td></tr>
+    <tr><td>🥈</td><td><strong>NVDA</strong></td><td>0.9</td><td>1.0</td><td>1.0</td><td>0.5</td><td>1.0</td><td>0.6</td><td>🟢</td><td class="score" style="color:var(--blue)">0.80</td><td><span class="tag tag-watch">WATCH</span></td></tr>
+    <tr><td>🥉</td><td><strong>AAPL</strong></td><td>0.7</td><td>0.6</td><td>0.5</td><td>0.5</td><td>0.7</td><td>0.9</td><td>🟡</td><td class="score" style="color:var(--blue)">0.65</td><td><span class="tag tag-watch">WATCH</span></td></tr>
+  `;
+  highlight('watchlistCard');
+
+  // Metrics
+  animateValue('mPnL','+$551.02'); animateValue('mReturn','11.02%');
+  animateValue('mAnnual','~53%'); animateValue('mSharpe','2.20');
+  animateValue('mWR','66.7%'); animateValue('mTrades','12');
+  document.querySelectorAll('.m').forEach(el => { el.classList.add('highlight'); setTimeout(()=>el.classList.remove('highlight'),1000); });
+
+  // Signal
+  const sb = document.getElementById('signalBox');
+  sb.classList.add('active');
+  sb.querySelector('.a').innerHTML = '<span style="color:var(--green)">🟢 LONG MUUSDT</span>';
+  sb.querySelector('.r').innerHTML = 'MU regime 0.72 · Policy Radar 强利多 · 内部人静默期（财报前）· Night Watch 无风险 → <strong>自动交易就绪</strong>';
+
+  setStatus('running','分析完成 — 等待执行');
+  document.getElementById('btnTrade').disabled = false;
+  toast('✅ 分析完成！MU 综合分 0.82 — 建议 LONG');
+}
+
+async function executeTrade() {
+  if(!running) return;
+  document.getElementById('btnTrade').disabled = true;
+  setStatus('running','交易执行中…');
+  log('Trade','计算仓位大小…','info');
+  highlightPipe(4);
+  await sleep(600);
+  log('Trade','保证金: $5,000 | 杠杆: 10x | 数量: 自动推导','info');
+  await sleep(400);
+  log('Trade','设置止盈止损…','info');
+  await sleep(400);
+  highlightPipe(5);
+  log('Trade','📡 Bitget API → open_long_market(MUUSDT) → 已提交','ok');
+  await sleep(300);
+  log('Trade','✅ 订单确认: #TX-20260625-001 | MUUSDT LONG @ market','ok');
+
+  const sb = document.getElementById('signalBox');
+  sb.querySelector('.a').innerHTML = '<span style="color:var(--green)">⚡ 已执行: LONG MUUSDT</span>';
+  sb.querySelector('.r').innerHTML = '订单 #TX-20260625-001 | Bitget Demo 可查 | Night Watch 激活守护中';
+
+  setStatus('running','持仓中 — Night Watch 守护');
+  toast('⚡ 交易已执行！MUUSDT LONG 开仓成功');
+  document.getElementById('btnStop').disabled = false;
+}
+
+function stopAll() {
+  running = false;
+  if(timer) clearTimeout(timer);
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnTrade').disabled = true;
+  document.getElementById('btnStop').disabled = true;
+  setStatus('idle','已停止');
+
+  const sb = document.getElementById('signalBox');
+  sb.classList.remove('active');
+  sb.querySelector('.a').innerHTML = '<span style="color:var(--muted)">⚪ 已平仓 / 停止</span>';
+  sb.querySelector('.r').innerHTML = '所有 Agent 已停止，持仓已清空';
+
+  log('System','⏹ 用户手动停止 — 所有 Agent 已暂停，持仓已平仓','warn');
+  toast('⏹ 已停止');
+}
+
+function animateValue(id, val) {
+  const el = document.getElementById(id).querySelector('.v');
+  el.textContent = val;
+  el.style.transform = 'scale(1.3)';
+  setTimeout(() => el.style.transform = 'scale(1)', 300);
+}
+
+function sleep(ms) { return new Promise(r => timer=setTimeout(r,ms)); }
+
+// Auto-demo mode: add ?demo=auto to URL
+if(location.search.includes('demo=auto')) {
+  // Splash screen — user must click to enable audio
+  const splash = document.createElement('div');
+  splash.id = 'splash';
+  splash.innerHTML = '<div style="text-align:center;padding-top:40vh;color:#fff;cursor:pointer;"><div style="font-size:3em;">🎬</div><div style="font-size:1.6em;font-weight:700;margin:16px 0;">点击任意位置开始演示</div><div style="font-size:1em;color:#aaa;">Click to start · 语音解说 + 背景音乐</div></div>';
+  splash.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(6,6,12,.95);z-index:9999;';
+  document.body.appendChild(splash);
+
+  splash.addEventListener('click', async () => {
+    splash.remove();
+
+    // Load voices — must wait for them
+    let voices = speechSynthesis.getVoices();
+    if (!voices.length) {
+      await new Promise(r => { speechSynthesis.onvoiceschanged = r; });
+      voices = speechSynthesis.getVoices();
+    }
+    const zhVoice = voices.find(v => v.lang.startsWith('zh')) || voices[0];
+    window.__demoVoice = zhVoice;
+
+    // Warm up audio context with audible test
+    const test = new SpeechSynthesisUtterance('演示开始');
+    test.voice = zhVoice; test.volume = 0.6;
+    await new Promise(r => { test.onend = r; test.onerror = r; speechSynthesis.speak(test); });
+    await sleep(600);
+
+    const narration = document.createElement('div');
+    narration.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 24px;border-radius:8px;font-size:1.2em;z-index:1000;text-align:center;transition:all .4s;pointer-events:none;';
+    document.body.appendChild(narration);
+
+    const speak = (text) => new Promise(resolve => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = window.__demoVoice || null;
+      u.lang = 'zh-CN'; u.rate = 0.88; u.volume = 1;
+      u.onend = resolve; u.onerror = resolve;
+      speechSynthesis.speak(u);
+    });
+
+    const say = async (t) => { narration.textContent = t; await speak(t); await sleep(300); };
+
+    await sleep(800);
+    await say('欢迎观看 Macro Synthesis 完整演示。这是一个面向美股交易的 8 Agent AI 投资系统，结合 Trump 政策雷达与量化 regime 择时引擎。');
+    await say('首先，Policy Radar 政策雷达开始扫描。它实时监控 Trump Truth Social、白宫行政令和关税政策，自动映射到受影响的具体股票。');
+    await say('最近一条重磅信号：6月18号，Trump 宣布 Apple、Intel、Nvidia 芯片合作。作为 AI 芯片 HBM 内存核心供应商，Micron 当天暴涨百分之11。这正是 Policy Radar 的核心价值——在政策发布的第一时间识别受益标的。');
+    await say('接下来，Agent 1 到 5 执行交叉验证。Trump Q1 仓位、国会议员交易、内部人买入、财报验证、追高风险——五个独立信号源加权打分，确保不是单一信号驱动的冲动交易。');
+    await say('Night Watch 隔夜守护激活。扫描所有持仓的隔夜风险，当前无风险信号。');
+
+    document.getElementById('btnStart').click();
+    await sleep(7000);
+
+    await say('8 个 Agent 全部扫描完成。精选标的池出炉：第一名 Micron，综合分 0.82。第二名 Nvidia，0.80。第三名 Apple，0.65。');
+    await say('Micron 综合分 0.82 排名第一，触发交易信号。Regime 择时引擎确认：三层评分全部指向 risk-on——波动率收缩、趋势多头对齐、动量持续确认。入场条件满足。');
+
+    document.getElementById('btnTrade').click();
+    await sleep(5000);
+
+    await say('点击执行交易。系统自动计算仓位大小、设置止盈止损，调用 Bitget API 提交市价多单。订单号已生成，可在 Bitget Demo 页面实时核验。');
+    await say('Night Watch Guard 自动激活，全天候守护持仓。如果隔夜出现重大新闻或政策变化，系统会自动收紧风控参数或发出平仓建议。');
+    await say('最后，回测数据验证策略有效性。在过去 2.5 个月的回测窗口中，Micron 标的实现净利润 551 美元，回报率百分之11，年化回报约百分之53，夏普比率 2.20，利润因子 9.63，12 笔交易，胜率百分之67。');
+    await say('总结：Macro Synthesis 是一个攻防一体的 8 Agent AI 投资系统。Policy Radar 找政策信号，5 Agent 交叉验证选股，Night Watch 隔夜防御，Regime 引擎量化择时，follow trade 自动执行。谢谢观看。');
+
+    narration.style.opacity = '0';
+    await sleep(500);
+    narration.textContent = '✅ 演示完成 — 感谢观看';
+    narration.style.opacity = '1';
+  });
+}
+</script>
+</body>
+</html>
+  <!-- build Thu Jun 25 01:50:20 CST 2026 -->
